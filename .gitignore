@@ -1,0 +1,11 @@
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcworkspace/xcuserdata/
+.DS_Store
+
+# Planning notes and notes in Markdown stay on the computer, not in the repo
+*.md
+.claude/
