@@ -51,14 +51,13 @@ struct SignInView: View {
             VStack(spacing: 12) {
                 DriveLogo(size: 72)
                 Text("VaultSpec Drive").font(.largeTitle.bold())
-                Text("Your files, encrypted on this iPhone before they're stored.")
+                Text("Your files, encrypted on this \(Device.name) before they're stored.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             .padding(.top, 32)
             VStack(spacing: 12) {
                 TextField("Username or VaultSpec address", text: $name)
-                    .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .keyboardType(.emailAddress)
+                    .textContentType(.username).plainInput()
                     .fieldStyle()
                 SecureField("Password", text: $password)
                     .textContentType(.password)
@@ -188,8 +187,7 @@ private struct CodeEntry: View {
             Text("Enter the code from VaultSpec Authenticator, or a recovery code.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             TextField("Code", text: $code)
-                .textContentType(.oneTimeCode).keyboardType(.asciiCapable)
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .textContentType(.oneTimeCode).plainInput(email: false)
                 .font(.title2.monospaced()).multilineTextAlignment(.center)
                 .focused($focused)
                 .fieldStyle()
@@ -234,12 +232,12 @@ private struct CreateAccount: View {
     var body: some View {
         VStack(spacing: 20) {
             Text("Create your account").font(.title.bold()).padding(.top, 32)
-            Text("One VaultSpec account for Drive, Mail and Pass. Your password never leaves this iPhone.")
+            Text("One VaultSpec account for Drive, Mail and Pass. Your password never leaves this \(Device.name).")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     TextField("Name", text: $name)
-                        .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .textContentType(.username).plainInput(email: false)
                     Picker("Domain", selection: $domain) {
                         ForEach(accountDomains, id: \.self) { Text("@\($0)").tag($0) }
                     }
@@ -321,8 +319,7 @@ private struct RecoveryKey: View {
                 .padding(16).frame(maxWidth: .infinity)
                 .glassEffect(.regular, in: .rect(cornerRadius: 16))
             Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
-                UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: key]],
-                                              options: [.localOnly: true, .expirationDate: Date.now.addingTimeInterval(120)])
+                Device.copy(key, secret: true)
                 copied = true
             }
             .buttonStyle(.glass)
@@ -336,7 +333,12 @@ private struct RecoveryKey: View {
 extension View {
     /// A text field on a soft rounded panel.
     func fieldStyle() -> some View {
+        #if os(macOS)
+        textFieldStyle(.plain).padding(.horizontal, 12).padding(.vertical, 9)
+            .background(.fill.tertiary, in: .rect(cornerRadius: 9))
+        #else
         padding(.horizontal, 16).padding(.vertical, 14)
             .background(.fill.tertiary, in: .rect(cornerRadius: 14))
+        #endif
     }
 }

@@ -28,7 +28,7 @@ struct ShareSheet: View {
                         if let url = URL(string: link.url) {
                             ShareLink(item: url) { Label("Send link", systemImage: "square.and.arrow.up") }
                         }
-                        Button("Copy link", systemImage: "doc.on.doc") { UIPasteboard.general.string = link.url }
+                        Button("Copy link", systemImage: "doc.on.doc") { Device.copy(link.url) }
                         Picker("Expires", selection: Binding(get: { Expiry(link.expiresAt) }, set: { e in Task { await setExpiry(e) } })) {
                             ForEach(Expiry.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
@@ -75,8 +75,7 @@ struct ShareSheet: View {
                     }
                     HStack {
                         TextField("name@vaultspec.me", text: $address)
-                            .keyboardType(.emailAddress).textContentType(.emailAddress)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .textContentType(.emailAddress).plainInput()
                             .onSubmit { Task { await add() } }
                         Button("Add") { Task { await add() } }
                             .disabled(!address.contains("@") || working != nil)
@@ -93,11 +92,12 @@ struct ShareSheet: View {
                 }
             }
             .navigationTitle(entry.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .overlay { if !loaded { ProgressView() } }
             .task { await load() }
         }
+        .macSheet(width: 520, height: 600)
     }
 
     private func load() async {

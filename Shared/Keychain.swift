@@ -3,7 +3,7 @@ import LocalAuthentication
 import Security
 
 /// What Drive keeps on this device, in the Keychain: the session's refresh token, who is signed in, and (only when Face ID
-/// is on) the drive and Mail keys behind Face ID. Nothing here leaves the device or goes into backups. The app and its
+/// is on) the drive and Mail keys behind Face ID (Touch ID on the Mac). Nothing here leaves the device or goes into backups. The app and its
 /// Files extension share these items (one Keychain access group).
 nonisolated enum Keychain {
     private static let service = "com.vaultspec.drive"
@@ -30,9 +30,15 @@ nonisolated enum Keychain {
         set { if let newValue, let data = try? JSONEncoder().encode(newValue) { write("account", data) } else { delete("account") } }
     }
 
+    #if os(macOS)
+    static let group = "K5KR26N33M.com.vaultspec.drive"
+    #else
+    static let group = "group.com.vaultspec.drive"
+    #endif
+
     /// The folder the app and its Files extension share.
     static var sharedFolder: URL {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.vaultspec.drive")
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
 
@@ -63,7 +69,13 @@ nonisolated enum Keychain {
     /// Stores the 64 bytes of keys so that only Face ID (with the same faces enrolled) opens them.
     static func storeBiometricKeys(_ keys: Data) throws {
         var error: Unmanaged<CFError>?
-        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else {
+        #if os(macOS)
+        // Touch ID, or the Mac's password on a Mac without it
+        let flags: SecAccessControlCreateFlags = .userPresence
+        #else
+        let flags: SecAccessControlCreateFlags = .biometryCurrentSet
+        #endif
+        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, flags, &error) else {
             throw KeychainError.failed(errSecParam)
         }
         delete("keys")
@@ -103,7 +115,9 @@ nonisolated enum Keychain {
     // MARK: -
 
     private static func base(_ key: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key]
+        // The data protection keychain on the Mac too (as on the iPhone): shared by access group, never the login keychain
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key,
+         kSecUseDataProtectionKeychain as String: true]
     }
 
     static func read(shared key: String) -> Data? { read(key) }

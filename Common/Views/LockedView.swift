@@ -15,7 +15,7 @@ struct LockedView: View {
             Spacer()
             if let problem { Text(problem).font(.callout).foregroundStyle(Theme.danger).multilineTextAlignment(.center) }
             Button { Task { await unlock() } } label: {
-                Label("Open with Face ID", systemImage: "faceid").frame(maxWidth: .infinity)
+                Label("Open with \(Device.unlock)", systemImage: Device.unlockSymbol).frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent).controlSize(.large).disabled(working)
             Button("Sign in with password") {

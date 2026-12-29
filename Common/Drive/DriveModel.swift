@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import UIKit
 import VaultSpecDriveCore
 
 /// The open drive: what every screen shares. Lists load in their own views; changes bump `revision` so they reload.
@@ -13,14 +12,29 @@ final class DriveModel {
     var revision = 0
     /// A problem to show over everything.
     var problem: String?
-    private let thumbnails = NSCache<NSString, UIImage>()
+    private let thumbnails = NSCache<NSString, PlatformImage>()
 
     init(session: DriveSession) {
         self.session = session
         Task { await refreshStorage() }
     }
 
+    /// Whether Drive shows in the Files app (Finder on the Mac).
+    private(set) var inFiles = Keychain.filesOn
+
     var root: Entry? { session.root }
+
+    /// Turns Drive in Files (Finder) on or off. Returns the problem, if any.
+    func setInFiles(_ on: Bool) async -> String? {
+        defer { inFiles = Keychain.filesOn }
+        guard on != Keychain.filesOn else { return nil }
+        if on {
+            do { try await FilesDomain.add(keys: session.keys) } catch { return describe(error) }
+        } else {
+            await FilesDomain.remove()
+        }
+        return nil
+    }
     /// While something is moving the app stays open.
     var busy: Bool { transfers.contains { $0.state == .running } }
 
@@ -188,7 +202,7 @@ final class DriveModel {
 
     func isOffline(_ entry: Entry) -> Bool { Offline.copy(entry.id) != nil }
 
-    /// Keeps the current version on this iPhone (still encrypted), or lets it go.
+    /// Keeps the current version on this device (still encrypted), or lets it go.
     func setOffline(_ entry: Entry, _ on: Bool) async {
         let id = entry.id
         guard on else { Offline.remove(id); changed(); return }
@@ -257,12 +271,12 @@ final class DriveModel {
 
     // MARK: Thumbnails
 
-    func thumbnail(_ entry: Entry) async -> UIImage? {
+    func thumbnail(_ entry: Entry) async -> PlatformImage? {
         guard entry.hasThumbnail, let revision = entry.revisionId else { return nil }
         let key = "\(entry.id):\(revision)" as NSString
         if let image = thumbnails.object(forKey: key) { return image }
         let id = entry.id
-        guard let data = try? await session.run({ try $0.thumbnail(id: id) }), let image = UIImage(data: data) else { return nil }
+        guard let data = try? await session.run({ try $0.thumbnail(id: id) }), let image = PlatformImage(data: data) else { return nil }
         thumbnails.setObject(image, forKey: key)
         return image
     }

@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import VaultSpecAccount
 
-/// Where the app is: signing in, locked behind Face ID, or open.
+/// Where the app is: signing in, locked behind Face ID (Touch ID on the Mac), or open.
 @Observable
 final class AppModel {
     enum Stage {
@@ -16,10 +16,10 @@ final class AppModel {
     var stage: Stage = .starting
     /// After signing in on a phone with Face ID: offer to use it next time.
     var offerFaceID = false
-    let accounts = AccountClient(baseURL: Servers.cloud, app: "drive", device: "ios")
+    let accounts = AccountClient(baseURL: Servers.cloud, app: "drive", device: Device.platform)
     private var leftAt: Date?
 
-    var canUseFaceID: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) }
+    var canUseFaceID: Bool { LAContext().canEvaluatePolicy(Device.policy, error: nil) }
 
     func launch() {
         guard case .starting = stage else { return }
@@ -32,7 +32,7 @@ final class AppModel {
 
     /// Face ID opens the keys; then a fresh session and the drive.
     func unlock() async throws {
-        let keys = try await Task.detached(priority: .userInitiated) { try Keychain.biometricKeys(reason: "Open your files") }.value
+        let keys = try await Task.detached(priority: .userInitiated) { try Keychain.biometricKeys(reason: "open your files") }.value
         do {
             open(try await DriveSession.resume(keys: keys, accounts: accounts))
         } catch is SignedOut {

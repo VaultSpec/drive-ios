@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import VaultSpecAccount
 import VaultSpecDriveCore
 
-/// VaultSpec Drive in the Files app. Every file is decrypted here, on the iPhone, by the same core as the app; the keys
+/// VaultSpec Drive in the Files app (Finder on the Mac). Every file is decrypted here, on the device, by the same core as the app; the keys
 /// come from the copy the app keeps for Files (only while the person has Drive turned on in Files).
 final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, @unchecked Sendable {
     let domain: NSFileProviderDomain
@@ -19,6 +19,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
 
     func invalidate() {}
 
+    #if os(macOS)
+    static let platform = "mac"
+    #else
+    static let platform = "ios"
+    #endif
+
     /// The drive, opened on first use with the session and keys the app shared.
     func drive() throws -> (client: DriveClient, root: Entry) {
         opening.lock()
@@ -27,7 +33,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         guard let account = Keychain.account, let keys = Keychain.filesKeys, Keychain.refreshToken != nil else {
             throw NSFileProviderError(.notAuthenticated)
         }
-        let accounts = AccountClient(baseURL: Servers.cloud, app: "drive", device: "ios")
+        let accounts = AccountClient(baseURL: Servers.cloud, app: "drive", device: Self.platform)
         // No access token yet: the first call renews (or takes the app's latest)
         let tokens = TokenBridge(session: AccountSession(accessToken: "", refreshToken: ""), accounts: accounts)
         let client = try makeDriveClient(account: account, keys: keys, tokens: tokens)

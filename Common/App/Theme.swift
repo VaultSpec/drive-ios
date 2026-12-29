@@ -63,9 +63,9 @@ func describe(_ error: Error) -> String {
     case AccountClientError.offline: return "Can't reach VaultSpec. Check your connection."
     case let e as KeychainError:
         switch e {
-        case .cancelled: return "Face ID was cancelled."
-        case .gone: return "Face ID changed on this iPhone. Sign in with your password."
-        case .failed: return "Face ID couldn't open your keys. Sign in with your password."
+        case .cancelled: return "\(Device.unlock.prefix(1).uppercased() + Device.unlock.dropFirst()) was cancelled."
+        case .gone: return "\(Device.unlock) changed on this \(Device.name). Sign in with your VaultSpec password."
+        case .failed: return "\(Device.unlock) couldn't open your keys. Sign in with your VaultSpec password."
         }
     default: return "Something went wrong. Try again."
     }
